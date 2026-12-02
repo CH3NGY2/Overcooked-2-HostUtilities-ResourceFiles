@@ -66,9 +66,9 @@ current-resource-info.json 示例（不手写 version，版本从 tag 推导）�
 
 构建和发布保留三种语言的完整日志。适配后的 MOD 使用当前 MOD 语言选择日志，缺译回退英文或旧 changelog，语言不影响下载平台。
 
-发布前配置 Actions Secret `GITEE_TOKEN`，允许在上述 Gitee 资源仓库创建 Release、上传附件；另配置 `UPDATE_INDEX_TOKEN`，授予两个公开 Release 仓库的 Contents 读写权限，并允许读取本资源仓库的声明和公开 Release。运行时 `GITHUB_TOKEN` 负责本仓库 Release 和同步时读取 GitHub 附件，不能替代跨仓库写入凭据。不再需要 `UPDATE_INDEX_REPOSITORY`、私有仓库权限或 repository_dispatch。令牌仅通过环境变量传入，不写入源码、命令参数或产物；创建 Tag 前会检查两个 Secret 已配置，但这不代表已验证其远程权限。
+发布前配置 Actions Secret `GITEE_TOKEN`，允许在上述 Gitee 资源仓库创建 Release、上传附件；另配置 `UPDATE_INDEX_TOKEN`，授予两个公开 Release 仓库的 Contents 读写权限，并允许读取大号资源仓的声明及小号资源仓的公开 Release。运行时 `GITHUB_TOKEN` 负责本仓库 Release 和同步时读取 GitHub 附件，不能替代跨仓库写入凭据。不再需要 `UPDATE_INDEX_REPOSITORY`、私有仓库权限或 repository_dispatch。令牌仅通过环境变量传入，不写入源码、命令参数或产物；创建 Tag 前会检查两个 Secret 已配置，但这不代表已验证其远程权限。
 
-同步目标固定为 `CH3NGYZ/Overcooked-2-HostUtilities-Beta-Releases` 和 `CH3NGYZ/Overcooked-2-HostUtilities-Stable-Releases` 的 main 根 `update.json`。哪个仓库存在该文件就更新哪个；两边都有就都更新，两边都没有就都跳过，不创建索引。只合并 `resources.releases`，同数字版本整体替换，保留 MOD、代理及其他字段。API 权限或服务错误会停止合并，不能当作缺文件。
+同步目标固定为 `CH3NGY2/Overcooked-2-HostUtilities-Beta-Releases` 和 `CH3NGY2/Overcooked-2-HostUtilities-Stable-Releases` 的 main 根 `update.json`。哪个仓库存在该文件就更新哪个；两边都有就都更新，两边都没有就都跳过，不创建索引。只合并 `resources.releases`，同数字版本整体替换，保留 MOD、代理及其他字段。API 权限或服务错误会停止合并，不能当作缺文件。索引附件来自小号 `CH3NGY2/Overcooked-2-HostUtilities-ResourceFiles`，资源 Tag 和三份附件进入小号资源仓后方可同步索引。
 
 新资源协议需要 MOD 1.8.7.02；先发布该 MOD，再发布资源。旧 v1.8.7.01 DLL 不支持新的资源 Tag 和省略 versionCode 的记录；资源加入索引后，仍在使用该旧版的用户需要手动升级。
 
@@ -99,7 +99,7 @@ python scripts/update_index.py --resource-source-ref <资源源码完整提交SH
 
 在本仓库 Actions 中运行 `Update proxies and Mod Settings`（`UpdateAuxiliaryIndexes.yml`）。该流程只能手动触发，不随代理提交、资源发布或 MOD 发布自动运行：
 
-- `target=proxies`：从本仓库 main 的 `proxies.json` 读取并校验在线代理目录，只替换根 `proxies`，不需要文件链接或 .NET 读取器。
+- `target=proxies`：从本仓库 main 的 `proxies.json` 读取并校验在线代理目录，只替换根 `proxies`，不需要文件链接或 .NET 读取器。目录包含统一 Pages 的 Release、Raw 路径及管理器大陆 Release 的 16 条代理。
 - `target=modsettingsmanager`：将 Mod Settings 的实际 GitHub Release ZIP 链接填入 `release_file_link`，只替换根 `modsettingsmanager` 单对象。
 - `release_note`：可选的 Mod Settings 更新说明；填写时原样用作索引 `changelog`，留空或仅空白时使用该 Release 的完整说明。仅更新代理时忽略此输入，不修改 GitHub Release 正文。
 - `target=both`：先核验两种来源，再对每份索引一次合并两字段；任何来源校验失败都不写入。

@@ -4,7 +4,7 @@
 
 ## 字段所有权
 
-固定目标是 `CH3NGYZ/Overcooked-2-HostUtilities-Stable-Releases` 与 `CH3NGYZ/Overcooked-2-HostUtilities-Beta-Releases` 的 `main/update.json`。
+固定目标是 `CH3NGY2/Overcooked-2-HostUtilities-Stable-Releases` 与 `CH3NGY2/Overcooked-2-HostUtilities-Beta-Releases` 的 `main/update.json`。
 
 | 维护仓库 | 入口 | 允许修改的字段 |
 | --- | --- | --- |
@@ -14,7 +14,7 @@
 
 资源和辅助写入器只更新已有文件，缺文件跳过，不创建频道索引。只有 MOD 首次发布/修复负责初始化客户端必需的 schema、频道、仓库描述、平台模板和空列表；它不查询资源 Release，也不从本仓库读取代理目录。已有其他字段保持原样，MOD 不裁剪资源历史。
 
-`proxies.json` 在本仓库 main 单独维护，不随提交自动写入索引。MOD 代码仅保留获取 raw 索引所需的八条固定启动回退；在线 API/Release 代理仍取自索引，不在 MOD 构建时拉取资源仓库。
+`proxies.json` 在本仓库 main 单独维护，不随提交自动写入索引。目录包含统一 Pages 的 Release、Raw 路径及管理器大陆 Release 路由的 16 条代理。MOD 读取首份清单时使用客户端内置地址，随后从清单读取 Release 代理。两个发布仓更新后，可在统一 Pages 项目重试生产部署，重新复制两份清单。
 
 ## Gitee 上传成功门禁
 
@@ -29,7 +29,7 @@ GitHub 已公开而镜像失败时，只修复并重跑同步阶段，或手动�
 `scripts/update_index.py` 的可选 `--resource-source-ref` 只接受完整 40 位提交 SHA；留空从远端 main 读取 `current-resource-info.json`。指定提交缺失/无声明即失败，不回退 main，不按 Tag 寻找其他提交。可选 `--tag` 必须与声明逐字相同。
 
 - 声明提供 `version`（从 Tag 推导）、`tag`、`minModVersion`、`resourceFormat`、`changelog` 和可选 `changelogs`。
-- 精确读取该 Tag 的公开、非 prerelease Release。不存在或仍为草稿即失败，不创建 Release、不覆盖 Tag/附件、不扫描其他资源版本。
+- 声明读取大号资源源码仓，Release 由小号 `CH3NGY2/Overcooked-2-HostUtilities-ResourceFiles` 提供，和客户端索引中的下载坐标一致。精确读取该 Tag 的公开、非 prerelease Release。小号镜像缺失或仍为草稿时停止索引更新。附件同步后可手动重跑 SyncResourceIndex。
 - 三份固定附件为 `HostUtilities.Resources.zip`、`HostUtilities.Resources.manifest`、`release-metadata.json`。官方 API 提供大小/digest；无合法 digest 时下载计算，metadata 始终下载核验。
 - metadata 的版本、Tag、最低 MOD 和格式必须与声明一致，ZIP/manifest 摘要和 ZIP 大小必须与官方资产相符。真实 `sourceCommit` 来自已发布包，不用日志修订提交 SHA 覆盖。
 - `publishedAt` 来自公开 Release 的 UTC `published_at`。两个日志摘要按选定声明重新生成；修正日志不要求重发包，但旧包的兼容条件不能仅靠索引修改。

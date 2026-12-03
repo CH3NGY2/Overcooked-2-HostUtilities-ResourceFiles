@@ -4,8 +4,17 @@
   "resourceFormat": 1,
   "changelog": "降低音频音量。",
   "changelogs": {
-    "zh-cn": "降低音频音量。",
     "en-us": "Reduced audio volume.",
-    "ko-kr": "오디오 볼륨을 낮췄습니다."
+    "de": "Die Audiolautstärke wurde gesenkt.",
+    "fr": "Le volume audio a été réduit.",
+    "it": "Il volume dell’audio è stato abbassato.",
+    "ko-kr": "오디오 볼륨을 낮췄습니다.",
+    "es": "Se ha reducido el volumen del audio.",
+    "zh-cn": "降低音频音量。",
+    "zh-tw": "降低音訊音量。",
+    "ru": "Громкость звука уменьшена.",
+    "ja-jp": "音量を下げました。",
+    "pl": "Zmniejszono głośność dźwięku.",
+    "pt-br": "O volume do áudio foi reduzido."
   }
 }

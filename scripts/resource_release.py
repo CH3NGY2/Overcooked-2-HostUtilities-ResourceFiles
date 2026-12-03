@@ -5,13 +5,18 @@ from pathlib import Path
 import re
 import subprocess
 
+CHANGELOG_LANGUAGES = json.loads(Path(__file__).with_name('changelog-languages.json').read_text(encoding='utf-8'))
+
 
 def validate_changelogs(record):
     if not isinstance(record.get('changelog'), str):
         raise RuntimeError('Invalid fallback resource changelog.')
     if 'changelogs' in record:
         logs = record['changelogs']
-        if not isinstance(logs, dict) or not logs or any(k not in ('zh-cn','en-us','ko-kr') or not isinstance(v,str) or not v.strip() for k,v in logs.items()):
+        if not isinstance(logs, dict) or not logs or any(
+            code not in CHANGELOG_LANGUAGES or not isinstance(text, str) or not text.strip()
+            for code, text in logs.items()
+        ):
             raise RuntimeError('Invalid localized resource changelogs.')
 
 

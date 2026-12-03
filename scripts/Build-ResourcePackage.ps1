@@ -23,10 +23,11 @@ if ($release.tag -cnotmatch '^v(\d+\.\d+\.\d+)$' -or
     $release.resourceFormat -lt 1 -or $release.changelog -isnot [string]) { throw 'Invalid current-resource-info.json.' }
 $localizedLogs = $null
 if ($release.PSObject.Properties['changelogs']) {
+    $languageHeadings = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'changelog-languages.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($release.changelogs -isnot [pscustomobject] -or !$release.changelogs.PSObject.Properties.Count) { throw 'Invalid localized resource changelogs.' }
     $localizedLogs = [ordered]@{}
     foreach ($entry in $release.changelogs.PSObject.Properties) {
-        if ($entry.Name -cnotin @('zh-cn','en-us','ko-kr') -or $entry.Value -isnot [string] -or [string]::IsNullOrWhiteSpace($entry.Value)) {
+        if ($entry.Name -cnotin $languageHeadings.PSObject.Properties.Name -or $entry.Value -isnot [string] -or [string]::IsNullOrWhiteSpace($entry.Value)) {
             throw 'Invalid resource changelog language or text.'
         }
         $localizedLogs[$entry.Name] = $entry.Value
@@ -127,7 +128,7 @@ $metadata = [ordered]@{
 if ($null -ne $localizedLogs) { $metadata.changelogs = $localizedLogs }
 [IO.File]::WriteAllText((Join-Path $OutputDirectory 'release-metadata.json'), (($metadata | ConvertTo-Json -Depth 8) + [Environment]::NewLine), $utf8)
 $notes = if ($null -ne $localizedLogs) {
-    foreach ($entry in $localizedLogs.GetEnumerator()) { '## ' + $entry.Key; ''; $entry.Value; '' }
+    foreach ($entry in $localizedLogs.GetEnumerator()) { '# ' + $languageHeadings.PSObject.Properties[$entry.Key].Value; ''; $entry.Value; '' }
 } else { $release.changelog }
 [IO.File]::WriteAllText((Join-Path $OutputDirectory 'release-notes.md'), (($notes -join [Environment]::NewLine) + [Environment]::NewLine), $utf8)
 Write-Output "Tag: $tag"

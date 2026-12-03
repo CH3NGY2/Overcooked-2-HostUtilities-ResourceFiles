@@ -17,9 +17,8 @@ import urllib.request
 from resource_release import validate_changelogs, validate_descriptor
 
 ROOT = Path(__file__).resolve().parents[1]
-RESOURCE_SOURCE_REPO = "CH3NGYZ/Overcooked-2-HostUtilities-ResourceFiles"
-RESOURCE_RELEASE_REPO = "CH3NGY2/Overcooked-2-HostUtilities-ResourceFiles"
-REPOS = {c: "CH3NGY2/Overcooked-2-HostUtilities-" + c.title() + "-Releases" for c in ("stable", "beta")}
+RESOURCE_REPO = "CH3NGY2/Overcooked-2-HostUtilities-ResourceFiles"
+REPOS = {c: "CH3NGY2/Overcooked-2-HostUtilities-" + c.title() for c in ("stable", "beta")}
 RESOURCE_ASSETS = ("HostUtilities.Resources.zip", "HostUtilities.Resources.manifest", "release-metadata.json")
 
 
@@ -67,7 +66,7 @@ def read_resource_source(api, source_ref=""):
     if source_ref and not re.fullmatch(r"[0-9a-fA-F]{40}", source_ref):
         raise ValueError("Supply a complete resource commit SHA, or leave it empty to read main.")
     ref = source_ref or "main"
-    file = api.request("GET", f"repos/{RESOURCE_SOURCE_REPO}/contents/current-resource-info.json?ref={ref}", missing=True)
+    file = api.request("GET", f"repos/{RESOURCE_REPO}/contents/current-resource-info.json?ref={ref}", missing=True)
     if file is None:
         raise ValueError(f"Resource source {ref} has no current-resource-info.json; no fallback is used.")
     declared = validate_descriptor(json.loads(base64.b64decode(file["content"]).decode("utf-8-sig")))
@@ -103,7 +102,7 @@ def verify_assets(release):
             raise ValueError("Invalid official asset size: " + name)
         valid_digest = isinstance(digest, str) and re.fullmatch(r"sha256:[0-9a-fA-F]{64}", digest)
         if name == "release-metadata.json" or not valid_digest:
-            expected_url = f"https://github.com/{RESOURCE_RELEASE_REPO}/releases/download/{release['tag_name']}/{name}"
+            expected_url = f"https://github.com/{RESOURCE_REPO}/releases/download/{release['tag_name']}/{name}"
             if asset.get("browser_download_url") != expected_url:
                 raise ValueError("Official asset URL does not match the selected release: " + name)
             if name == "release-metadata.json" and size > 1024 * 1024:
@@ -129,9 +128,9 @@ def publication_time(value):
 
 def read_resource(api, declared):
     tag = declared["tag"]
-    release = api.request("GET", f"repos/{RESOURCE_RELEASE_REPO}/releases/tags/{tag}", missing=True)
+    release = api.request("GET", f"repos/{RESOURCE_REPO}/releases/tags/{tag}", missing=True)
     if release is None:
-        raise ValueError(f"Resource repository {RESOURCE_RELEASE_REPO} has no public Release for {tag}.")
+        raise ValueError(f"Resource repository {RESOURCE_REPO} has no public Release for {tag}.")
     if release.get("tag_name") != tag or release.get("draft") is not False or release.get("prerelease") is not False:
         raise ValueError("The selected resource Release has the wrong tag, is a draft, or is a prerelease.")
     assets, bodies = verify_assets(release)

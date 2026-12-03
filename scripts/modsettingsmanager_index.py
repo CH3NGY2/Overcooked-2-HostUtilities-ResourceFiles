@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import zipfile
 
+from resource_release import CHANGELOG_LANGUAGES
 from update_index import download, publication_time
 
 REPOSITORY = 'CH3NGY2/Overcooked-2-ModSettings'
@@ -16,20 +17,7 @@ PACKAGE_PREFIX = 'OC2ModSettings-'
 RELEASE_LIMIT = 2
 MAX_PACKAGE_BYTES = 25 * 1024 * 1024
 MAX_DLL_BYTES = 16 * 1024 * 1024
-LANGUAGE_HEADINGS = {
-    'English': 'en-us',
-    'Deutsch': 'de',
-    'Français': 'fr',
-    'Italiano': 'it',
-    '한국어': 'ko-kr',
-    'Español (España)': 'es',
-    '简体中文': 'zh-cn',
-    '繁體中文': 'zh-tw',
-    'Русский': 'ru',
-    '日本語': 'ja-jp',
-    'Polski': 'pl',
-    'Português (Brasil)': 'pt-br',
-}
+LANGUAGE_HEADINGS = {heading: code for code, heading in CHANGELOG_LANGUAGES.items()}
 
 
 def numeric_version(value):

@@ -74,7 +74,7 @@ jobs:
         with:
           gitee_action: create_release
           gitee_owner: ch3ngyz
-          gitee_repo: Overcooked-2-HostUtilities-Resources
+          gitee_repo: Overcooked-2-HostUtilities-ResourceFiles
           gitee_token: ${{ secrets.GITEE_TOKEN }}
           gitee_tag_name: ${{ inputs.tag }}
           gitee_release_name: ${{ steps.source.outputs.name }}

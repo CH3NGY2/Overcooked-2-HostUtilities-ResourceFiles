@@ -40,7 +40,7 @@ python scripts/validate_resource_package.py
 
 工作流使用 `gh` 创建非预发布的草稿并上传 ZIP、manifest 和 metadata，逐个下载核对大小与 SHA256 后，由固定提交版本的 `eregon/publish-release` 将该草稿公开。创建草稿或附件校验失败会停止公开发布。
 
-GitHub Release 创建、上传和公开步骤使用运行时提供的 `GITHUB_TOKEN`。确认公开成功后，调用本仓库的 `Sync2Gitee.yml`，将本次 Tag 的三份附件上传到 `ch3ngyz/Overcooked-2-HostUtilities-Resources`。同步使用 `nICEnnnnnnnLee/action-gitee-release@v2.0.0`，以该 Workflow 成功为准，不额外下载或校验 Gitee 镜像。
+GitHub Release 创建、上传和公开步骤使用运行时提供的 `GITHUB_TOKEN`。确认公开成功后，调用本仓库的 `Sync2Gitee.yml`，将本次 Tag 的三份附件上传到 `ch3ngyz/Overcooked-2-HostUtilities-ResourceFiles`。同步使用 `nICEnnnnnnnLee/action-gitee-release@v2.0.0`，以该 Workflow 成功为准，不额外下载或校验 Gitee 镜像。
 
 自动发布顺序为 `release → sync-2-gitee → update-index`。只有 GitHub 发布和 Gitee 同步均成功，索引 job 才调用本仓库的 `SyncResourceIndex.yml`，传入本次冻结的源码 SHA 和 Tag；同步失败、取消或跳过时不运行自动索引，不调用 MOD 源码仓库。
 
@@ -64,11 +64,11 @@ current-resource-info.json 示例（不手写 version，版本从 tag 推导）�
 
 `minModVersion` 是包含该版本的最低 MOD 版本，实际值以当前声明为准。客户端同时校验 MOD 自身的最低资源版本要求和资源格式。
 
-构建和发布保留三种语言的完整日志。适配后的 MOD 使用当前 MOD 语言选择日志，缺译回退英文或旧 changelog，语言不影响下载平台。
+资源声明的 changelogs 支持游戏的 12 种语言。构建按 scripts/changelog-languages.json 把语言代码转换成 Release 正文的一级语言标题，例如 # 简体中文。已提供的译文全部写入 release-metadata.json，索引同步也从资源声明读取译文。适配后的 MOD 按游戏语言显示日志，缺译时回退英语。
 
-发布前配置 Actions Secret `GITEE_TOKEN`，允许在上述 Gitee 资源仓库创建 Release、上传附件；另配置 `UPDATE_INDEX_TOKEN`，授予两个公开 Release 仓库的 Contents 读写权限，并允许读取大号资源仓的声明及小号资源仓的公开 Release。运行时 `GITHUB_TOKEN` 负责本仓库 Release 和同步时读取 GitHub 附件，不能替代跨仓库写入凭据。不再需要 `UPDATE_INDEX_REPOSITORY`、私有仓库权限或 repository_dispatch。令牌仅通过环境变量传入，不写入源码、命令参数或产物；创建 Tag 前会检查两个 Secret 已配置，但这不代表已验证其远程权限。
+发布前配置 Actions Secret `GITEE_TOKEN`，允许在上述 Gitee 资源仓库创建 Release、上传附件；另配置 `UPDATE_INDEX_TOKEN`，授予两个公开 Release 仓库的 Contents 读写权限，并允许读取本仓库的声明和公开 Release。运行时 `GITHUB_TOKEN` 负责本仓库 Release 和同步时读取 GitHub 附件，不能替代跨仓库写入凭据。不再需要 `UPDATE_INDEX_REPOSITORY`、私有仓库权限或 repository_dispatch。令牌仅通过环境变量传入，不写入源码、命令参数或产物；创建 Tag 前会检查两个 Secret 已配置，但这不代表已验证其远程权限。
 
-同步目标固定为 `CH3NGY2/Overcooked-2-HostUtilities-Beta-Releases` 和 `CH3NGY2/Overcooked-2-HostUtilities-Stable-Releases` 的 main 根 `update.json`。哪个仓库存在该文件就更新哪个；两边都有就都更新，两边都没有就都跳过，不创建索引。只合并 `resources.releases`，同数字版本整体替换，保留 MOD、代理及其他字段。API 权限或服务错误会停止合并，不能当作缺文件。索引附件来自小号 `CH3NGY2/Overcooked-2-HostUtilities-ResourceFiles`，资源 Tag 和三份附件进入小号资源仓后方可同步索引。
+同步目标固定为 `CH3NGY2/Overcooked-2-HostUtilities-Beta` 和 `CH3NGY2/Overcooked-2-HostUtilities-Stable` 的 main 根 `update.json`。哪个仓库存在该文件就更新哪个；两边都有就都更新，两边都没有就都跳过，不创建索引。只合并 `resources.releases`，同数字版本整体替换，保留 MOD、代理及其他字段。API 权限或服务错误会停止合并，不能当作缺文件。声明和索引附件均来自小号 `CH3NGY2/Overcooked-2-HostUtilities-ResourceFiles`，资源 Tag 和三份附件进入小号资源仓后方可同步索引。
 
 新资源协议需要 MOD 1.8.7.02；先发布该 MOD，再发布资源。旧 v1.8.7.01 DLL 不支持新的资源 Tag 和省略 versionCode 的记录；资源加入索引后，仍在使用该旧版的用户需要手动升级。
 
@@ -80,7 +80,7 @@ GitHub Release 已公开后，Gitee 同步失败时保留现有 GitHub Tag 和�
 
 本仓库写入器只读取该 Tag 的公开 Release 和 `HostUtilities.Resources.zip`、`HostUtilities.Resources.manifest`、`release-metadata.json`。Release 不存在、仍是草稿或附件校验失败时，在写入任何索引之前报错，不构建或重发资源包，直接使用已发布附件。
 
-版本、Tag、兼容条件和三语日志来自所选声明；附件大小、SHA256、发布时间和真实包的 `sourceCommit` 来自 Release/metadata。`minModVersion`、`resourceFormat` 必须与包内 metadata 一致，否则客户端会拒绝安装，因此不允许用索引修改旧包的兼容条件。修正日志不要求重建包；同步时重新计算 `changelogSha256` 和 `changelogsSha256`。
+版本、Tag、兼容条件和多语言日志来自所选声明；附件大小、SHA256、发布时间和真实包的 `sourceCommit` 来自 Release/metadata。`minModVersion`、`resourceFormat` 必须与包内 metadata 一致，否则客户端会拒绝安装，因此不允许用索引修改旧包的兼容条件。修正日志不要求重建包；同步时重新计算 `changelogSha256` 和 `changelogsSha256`。
 
 同数字版本记录整体原位替换，使用本次核验的实际 Tag；新版本插到 `resources.releases` 最前面，最多保留 5 条。MOD、代理、Mod Settings、历史 ConfigurationManager 和其他字段保留。只有资源写入器裁剪资源历史，MOD 索引任务不修改它；不会删除 GitHub Releases、Tag 或附件。
 

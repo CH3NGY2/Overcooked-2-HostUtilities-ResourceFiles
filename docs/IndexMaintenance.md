@@ -42,18 +42,14 @@ GitHub 已公开而镜像失败时，只修复并重跑同步阶段，或手动�
 
 代理目录仅允许 `id/name/platform/purposes/template/enabled` 字段，校验唯一 ID、用途和 HTTPS 模板。仓库路径模板只允许 GitHub raw，用于 Release 的模板不能混入 raw 占位符；模板语义与客户端 `UpdateProxyTemplate` 保持一致。
 
-Mod Settings 链接由环境变量 `RELEASE_FILE_LINK` 传入，由 `scripts/modsettingsmanager_index.py` 解析 owner/repo、原始 Tag 和 ZIP 名称，精确查询公开 Release 和分页资产列表：
+Mod Settings 从小号的 `CH3NGY2/Overcooked-2-ModSettings` 自动采集。流程按 Release 的 UTC 发布时间降序选择最近两次正式发布，草稿与预发布不参与选取。两份清单均写入 `modsettingsmanager.releases`，其中每条包含 `tag`、`version`、`publishedAt`、`changelogs` 和 `assets`。
 
-- 链接须为标准 GitHub Release HTTPS ZIP 下载地址；`tag` 必须为小写 `v` 加二至四段数字，ZIP 文件名只接受英文字母、数字、下划线、点和连字符。`tag`、`url` 保留链接内容，仅移除外围空白，不用 API URL 改写输入。
-- `size` 和 `sha256` 必须来自 API 的有效资产大小与 SHA256 digest，无 digest 直接失败；下载内容再次核对两者。不填写占位 URL、大小或摘要来生成可部署记录。
-- 可选输入 `release_note` 通过环境变量 `RELEASE_NOTE` 传入共用采集器；非空白时原样写入索引 `changelog`，留空或仅空白时保留完整 Release body，Release 没有说明则为空字符串。仅更新代理时忽略，不修改 GitHub Release 正文。
-- ZIP 内必须恰有一个 `OC2ModSettings.dll`，程序集名为 `OC2ModSettings`。`version` 从该 DLL 的 `BepInEx.BepInPlugin` 特性读取，GUID 必须为 `com.ch3ngyz.plugin.overcooked2.modsettings`，二至四段数字版本保留原文；不从 Tag、文件名或 AssemblyVersion 推导。
-- DLL 仅接受 ZIP 根、`BepInEx/plugins/OC2ModSettings/`、`BepInEx/plugins/`、`OC2ModSettings/` 四种目录布局，拼写和大小写须一致。附带文档或资源必须在同一插件目录内，不能另有 DLL；不接受任意版本外层目录。ZIP 只支持单卷普通 stored/deflate，拒绝加密、Zip64、路径越界及文件/目录或大小写冲突，以免生成客户端无法安装的记录。
-- 实际 `BepInPlugin` 版本与 Tag 的数字部分补齐为四段后必须相等，例如 `v1.0.0` 与 `1.0` 相等，`v1.0.0` 与 `1.0.1` 拒绝。程序集版本不能替代插件特性校验。
+- `tag` 和 `publishedAt` 来自 GitHub Release。Tag 为小写 `v` 加二至四段数字，插件实际版本须与 Tag 补齐四段后相同。
+- `changelogs` 取各版本 Release 正文中游戏支持的一级语言区段，保留区段的 Markdown。对应键为 `en-us`、`de`、`fr`、`it`、`ko-kr`、`es`、`zh-cn`、`zh-tw`、`ru`、`ja-jp`、`pl`、`pt-br`。无正文的语言不生成条目，完全没有可识别区段时校验失败。
+- `assets` 中单条记录为 `name`、`size` 和 `sha256`。ZIP 必须是该 Tag 的 `OC2ModSettings-{tag}.zip`，大小和 SHA256 取 GitHub 附件元数据并与下载内容复核。ZIP 上限为 25 MiB，供 Pages 构建直接镜像。
+- 静态 PE 读取器验证唯一 `OC2ModSettings.dll` 的程序集和 `BepInPlugin` GUID、版本。ZIP 条目和布局继续按客户端安装约定验证，DLL 上限为 16 MiB。
 
-`scripts/PluginVersionReader` 使用静态 PE 元数据，不加载/执行插件，也不需要 BepInEx 依赖。ZIP 最大 32 MiB、DLL 最大 16 MiB，只提取内存中的目标 DLL 到临时文件，不按 ZIP 路径解压。无有效插件特性、错误 GUID/程序集身份、重复 DLL、Tag 与插件版本不符或错误摘要等均失败。
-
-根 `modsettingsmanager` 是单对象，没有 `releases` 数组。客户端安装了 Configuration Manager 或 Mod Settings 任一插件时保留现状；两者均缺失时读取此字段补装 Mod Settings。旧根 `configurationmanager` 不再驱动新客户端安装，保留该字段供历史客户端使用。已安装插件不会因维护索引被升级或替换；旧 Mod Settings 的动作方法兼容性由消费者探测实际公开 API，不能仅凭此索引版本号推定。
+街机 MOD 客户端与 Pages 构建均需读取此列表。Pages 使用小号发布仓的原始 Tag 和文件名生成静态下载路径。
 
 ## 并发、失败与恢复
 

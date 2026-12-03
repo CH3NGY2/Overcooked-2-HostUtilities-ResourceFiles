@@ -7,14 +7,6 @@ on:
         type: choice
         options: [proxies, modsettingsmanager, both]
         default: proxies
-      release_file_link:
-        description: GitHub Release ZIP link; required when updating Mod Settings
-        type: string
-        required: false
-      release_note:
-        description: Optional Mod Settings notes; leave blank to use the Release notes
-        type: string
-        required: false
       dry_run:
         description: Verify selected sources and proposed indexes without writing
         type: boolean
@@ -35,22 +27,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Validate manual selection before building or downloading
-        env:
-          INDEX_TARGET: ${{ inputs.target }}
-          RELEASE_FILE_LINK: ${{ inputs.release_file_link }}
-        run: |
-          python - <<'PY'
-          import os
-          import sys
-          sys.path.insert(0, 'scripts')
-          from modsettingsmanager_index import parse_link
-          target = os.environ['INDEX_TARGET']
-          if target not in ('proxies', 'modsettingsmanager', 'both'):
-              raise ValueError('Unsupported auxiliary section selection.')
-          if target != 'proxies':
-              parse_link(os.environ.get('RELEASE_FILE_LINK'))
-          PY
       - uses: actions/setup-dotnet@v5
         if: inputs.target != 'proxies'
         with:
@@ -62,8 +38,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.UPDATE_INDEX_TOKEN }}
           INDEX_TARGET: ${{ inputs.target }}
-          RELEASE_FILE_LINK: ${{ inputs.release_file_link }}
-          RELEASE_NOTE: ${{ inputs.release_note }}
           INDEX_DRY_RUN: ${{ inputs.dry_run }}
         shell: bash
         run: |

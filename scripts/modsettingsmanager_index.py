@@ -1,35 +1,35 @@
-"""校验 Release ZIP，并将单个 Mod Settings 对象合并到现有索引。"""
-import argparse
+"""从公开 Release 采集 Mod Settings 版本与游戏语言更新日志。"""
 import hashlib
 import io
 import json
-import os
 from pathlib import Path
 import re
 import struct
 import subprocess
 import tempfile
-from typing import NamedTuple
-import urllib.parse
-import urllib.request
 import zipfile
 
-from update_index import Api, ROOT, sync_indexes as sync_public_indexes
+from update_index import download, publication_time
 
-MAX_PACKAGE_BYTES = 32 * 1024 * 1024
+REPOSITORY = 'CH3NGY2/Overcooked-2-ModSettings'
+PACKAGE_PREFIX = 'OC2ModSettings-'
+RELEASE_LIMIT = 2
+MAX_PACKAGE_BYTES = 25 * 1024 * 1024
 MAX_DLL_BYTES = 16 * 1024 * 1024
-
-
-class ReleaseLink(NamedTuple):
-    url: str
-    repository: str
-    tag: str
-    name: str
-
-
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None
+LANGUAGE_HEADINGS = {
+    'English': 'en-us',
+    'Deutsch': 'de',
+    'Français': 'fr',
+    'Italiano': 'it',
+    '한국어': 'ko-kr',
+    'Español (España)': 'es',
+    '简体中文': 'zh-cn',
+    '繁體中文': 'zh-tw',
+    'Русский': 'ru',
+    '日本語': 'ja-jp',
+    'Polski': 'pl',
+    'Português (Brasil)': 'pt-br',
+}
 
 
 def numeric_version(value):
@@ -41,66 +41,39 @@ def numeric_version(value):
     return parts + (0,) * (4 - len(parts))
 
 
-def parse_link(value):
-    if not isinstance(value, str):
-        raise ValueError('请提供 GitHub Release ZIP 文件链接。')
-    url = value.strip()
-    if any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in url):
-        raise ValueError('Release 文件链接无效。')
-    uri = urllib.parse.urlsplit(url)
-    parts = uri.path.split('/')
-    if (uri.scheme != 'https' or uri.netloc != 'github.com' or uri.query or uri.fragment
-        or len(parts) != 7 or parts[3:5] != ['releases', 'download']
-        or not all(re.fullmatch(r'[A-Za-z0-9_.-]+', p) and p not in ('.', '..') for p in parts[1:3])):
-        raise ValueError('链接必须符合 https://github.com/owner/repo/releases/download/tag/file.zip。')
-    tag, name = (urllib.parse.unquote(p, errors='strict') for p in parts[5:7])
-    if not tag.startswith('v'):
-        raise ValueError('Release Tag 必须为小写 v 加 2 到 4 个数值段。')
-    numeric_version(tag[1:])
-    if not re.fullmatch(r'[A-Za-z0-9_.-]+\.zip', parts[6], re.IGNORECASE):
-        raise ValueError('ZIP 文件名只能包含英文字母、数字、下划线、点和连字符。')
-    return ReleaseLink(url, '/'.join(parts[1:3]), tag, name)
+def read_changelogs(body, tag):
+    if not isinstance(body, str):
+        raise ValueError(f'{tag}: Mod Settings Release 缺少更新日志正文。')
+    sections = re.split(r'(?m)^ {0,3}#[ \t]+([^\r\n]+)', body)
+    changelogs = {}
+    for heading, content in zip(sections[1::2], sections[2::2]):
+        language = LANGUAGE_HEADINGS.get(heading.strip())
+        content = content.strip()
+        if language is None or not content:
+            continue
+        if language in changelogs:
+            raise ValueError(f'{tag}: Mod Settings Release 重复声明语言 {language}。')
+        changelogs[language] = content
+    if not changelogs:
+        raise ValueError(f'{tag}: Mod Settings Release 没有可读取的语言段落。')
+    return changelogs
 
 
-def asset_metadata(api, link):
-    release = api.request('GET', 'repos/' + link.repository + '/releases/tags/' + urllib.parse.quote(link.tag, safe=''))
-    if release.get('draft') is not False or release.get('tag_name') != link.tag or type(release.get('id')) is not int:
-        raise ValueError('请求的 Release 尚未公开，或其 Tag 与链接不一致。')
-    matches = []
-    page = 1
-    while True:
-        assets = api.request('GET', f'repos/{link.repository}/releases/{release["id"]}/assets?per_page=100&page={page}')
-        for asset in assets:
-            if asset.get('name') == link.name:
-                matches.append(asset)
-        if len(assets) < 100:
-            break
-        page += 1
+def asset_metadata(release, tag):
+    name = f'{PACKAGE_PREFIX}{tag}.zip'
+    matches = [asset for asset in release['assets'] if asset.get('name') == name]
     if len(matches) != 1 or matches[0].get('state') != 'uploaded':
-        raise ValueError('应当只有一个与文件链接匹配的已上传附件。')
+        raise ValueError(f'{tag}: 应当只有一个已上传的 {name}。')
     asset = matches[0]
-    official = parse_link(asset.get('browser_download_url'))
-    if official.repository.casefold() != link.repository.casefold() or official[2:] != link[2:]:
-        raise ValueError('API 附件 URL 与提供的文件链接不一致。')
+    expected_url = f'https://github.com/{REPOSITORY}/releases/download/{tag}/{name}'
+    if asset.get('browser_download_url') != expected_url:
+        raise ValueError(f'{tag}: API 附件 URL 与发布仓路径不一致。')
     size, digest = asset.get('size'), asset.get('digest')
     if type(size) is not int or not 0 < size <= MAX_PACKAGE_BYTES:
-        raise ValueError('API 附件大小无效或超过 32 MiB。')
+        raise ValueError(f'{tag}: API 附件大小无效或超过 25 MiB。')
     if not isinstance(digest, str) or not re.fullmatch(r'sha256:[0-9a-fA-F]{64}', digest) or digest[7:] == '0' * 64:
-        raise ValueError('API 附件必须提供有效的 SHA256 摘要；不使用本地摘要回退。')
-    changelog = release.get('body')
-    if changelog is None:
-        changelog = ''
-    if not isinstance(changelog, str):
-        raise ValueError('Release 更新日志必须是文本。')
-    return {'tag':link.tag, 'url':link.url, 'size':size, 'sha256':digest[7:].lower(), 'changelog':changelog}
-
-
-def download_package(url, expected_size):
-    # Download public assets without passing the private index writer token to redirects.
-    request = urllib.request.Request(url, headers={'User-Agent':'OC2-ModSettings-Index'})
-    with urllib.request.urlopen(request, timeout=180) as response:
-        body = response.read(expected_size + 1)
-    return body
+        raise ValueError(f'{tag}: API 附件必须提供有效的 SHA256 摘要。')
+    return expected_url, {'name': name, 'size': size, 'sha256': digest[7:].lower()}
 
 
 def validate_zip_format(body, entries):
@@ -200,47 +173,39 @@ def plugin_version(dll, reader):
     return version
 
 
-def collect_record(api, url, reader, release_note=None):
-    link = parse_link(url)
-    record = asset_metadata(api, link)
-    body = download_package(link.url, record['size'])
-    if len(body) != record['size'] or hashlib.sha256(body).hexdigest() != record['sha256']:
-        raise ValueError('下载的 ZIP 与 API 提供的大小或 SHA256 不一致。')
+def collect_release(release, reader):
+    tag = release.get('tag_name')
+    if not isinstance(tag, str) or not tag.startswith('v'):
+        raise ValueError('Mod Settings Release Tag 必须为小写 v 加 2 到 4 个数值段。')
+    tag_version = numeric_version(tag[1:])
+    changelogs = read_changelogs(release.get('body'), tag)
+    url, asset = asset_metadata(release, tag)
+    body = download(url, asset['size'])
+    if hashlib.sha256(body).hexdigest() != asset['sha256']:
+        raise ValueError(f'{tag}: 下载的 ZIP 与 API 提供的 SHA256 不一致。')
     version = plugin_version(plugin_dll(body), reader)
-    # Read the actual plugin version; never infer it from the tag or AssemblyVersion.
-    if numeric_version(link.tag[1:]) != numeric_version(version):
-        raise ValueError('Release Tag 与 DLL BepInPlugin 版本的数值不一致。')
-    if release_note and release_note.strip():
-        record['changelog'] = release_note
-    return {'tag':record['tag'], 'version':version, **{k:v for k,v in record.items() if k != 'tag'}}
+    if tag_version != numeric_version(version):
+        raise ValueError(f'{tag}: Release Tag 与 DLL BepInPlugin 版本不一致。')
+    return {
+        'tag': tag,
+        'version': version,
+        'publishedAt': release['published_at'],
+        'changelogs': changelogs,
+        'assets': [asset],
+    }
 
 
-def sync_indexes(api, record, dry_run=False):
-    sync_public_indexes(api, record, dry_run, kind='modsettingsmanager')
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--reader', type=Path, default=ROOT/'artifacts/plugin-version-reader/PluginVersionReader.dll')
-    parser.add_argument('--output', type=Path, help='将已核验的 Mod Settings 对象保存为 JSON。')
-    parser.add_argument('--dry-run', action='store_true')
-    args = parser.parse_args()
-    token = os.environ.get('GH_TOKEN')
-    if not token:
-        parser.error('请配置具有公开仓库内容权限的 GH_TOKEN。')
-    try:
-        api = Api(token, opener=urllib.request.build_opener(NoRedirect()))
-        record = collect_record(api, os.environ.get('RELEASE_FILE_LINK'), args.reader,
-                                release_note=os.environ.get('RELEASE_NOTE'))
-        if args.output:
-            args.output.parent.mkdir(parents=True, exist_ok=True)
-            args.output.write_text(json.dumps({'modsettingsmanager':record}, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
-        print('已校验 Mod Settings BepInPlugin 版本：' + record['version'])
-        sync_indexes(api, record, args.dry_run)
-    except Exception as error:
-        message = str(error) if isinstance(error, ValueError) else type(error).__name__
-        parser.exit(1, 'Mod Settings 同步失败（已完成的目标提交仍然有效）：' + message + '\n')
-
-
-if __name__ == '__main__':
-    main()
+def collect_releases(api, reader):
+    releases = []
+    page = 1
+    while True:
+        entries = api.request('GET', f'repos/{REPOSITORY}/releases?per_page=100&page={page}')
+        releases.extend(release for release in entries if release.get('draft') is False
+                        and release.get('prerelease') is False)
+        if len(entries) < 100:
+            break
+        page += 1
+    if not releases:
+        raise ValueError(f'{REPOSITORY} 没有已公开的正式 Release。')
+    releases.sort(key=lambda release: publication_time(release.get('published_at')), reverse=True)
+    return [collect_release(release, reader) for release in releases[:RELEASE_LIMIT]]

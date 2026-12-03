@@ -170,7 +170,7 @@ def read_resource(api, declared):
 
 
 def merge_index(current, channel, record, kind="resources"):
-    if kind not in ("resources", "modsettingsmanager", "auxiliary"):
+    if kind not in ("resources", "auxiliary"):
         raise ValueError("Unsupported resource index section.")
     if current is None:
         return None
@@ -181,9 +181,6 @@ def merge_index(current, channel, record, kind="resources"):
         if not isinstance(record, dict) or not record or set(record) - {"proxies", "modsettingsmanager"}:
             raise ValueError("Auxiliary updates may contain only proxies and/or modsettingsmanager.")
         output.update(copy.deepcopy(record))
-        return output
-    if kind == "modsettingsmanager":
-        output[kind] = copy.deepcopy(record)
         return output
     section = output.setdefault("resources", {})
     if not isinstance(section, dict) or not isinstance(section.get("releases", []), list):

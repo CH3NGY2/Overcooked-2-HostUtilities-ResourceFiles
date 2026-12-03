@@ -7,8 +7,8 @@ from pathlib import Path
 import re
 import urllib.parse
 
-from modsettingsmanager_index import collect_releases
-from update_index import Api, ROOT, sync_indexes
+from modsettingsmanager_index import LANGUAGE_HEADINGS, collect_releases, read_changelogs
+from update_index import Api, REPOS, ROOT, read_index, sync_indexes
 
 
 def validate_proxies(config):
@@ -57,9 +57,33 @@ def validate_proxies(config):
     return copy.deepcopy(config['proxies'])
 
 
+def collect_mod_release_notes(api):
+    expected_languages = set(LANGUAGE_HEADINGS.values())
+    updates = {}
+    for channel, repository in REPOS.items():
+        _, index = read_index(api, channel, missing=False)
+        notes = {}
+        for row in index["mod"]["releases"]:
+            tag = row["tag"]
+            release = api.request("GET", f"repos/{repository}/releases/tags/{urllib.parse.quote(tag, safe='')}")
+            if release["draft"] or release["tag_name"] != tag:
+                raise ValueError(f"{repository}: cannot use unpublished or mismatched release {tag}.")
+            try:
+                changelogs = read_changelogs(release.get("body"), tag)
+            except ValueError as error:
+                raise ValueError(f"{repository}: {error}") from None
+            missing = expected_languages - changelogs.keys()
+            if missing:
+                raise ValueError(f"{repository} {tag}: missing release-note languages {', '.join(sorted(missing))}.")
+            notes[tag] = changelogs
+        updates[channel] = notes
+        print(f"{channel}: verified {len(notes)} MOD release notes with {len(expected_languages)} languages each.")
+    return updates
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--target', choices=('proxies', 'modsettingsmanager', 'both'), required=True)
+    parser.add_argument('--target', choices=('proxies', 'modsettingsmanager', 'both', 'mod-release-notes'), required=True)
     parser.add_argument('--reader', type=Path, default=ROOT/'artifacts/plugin-version-reader/PluginVersionReader.dll')
     parser.add_argument('--output', type=Path, help='Save the verified selected sections as JSON.')
     parser.add_argument('--dry-run', action='store_true')
@@ -70,16 +94,20 @@ def main():
     try:
         api = Api(token)
         updates = {}
+        kind = 'auxiliary'
         # Verify every selected source before reading or writing either target index.
         if args.target in ('proxies', 'both'):
             updates['proxies'] = validate_proxies(json.loads((ROOT/'proxies.json').read_text(encoding='utf-8-sig')))
         if args.target in ('modsettingsmanager', 'both'):
             updates['modsettingsmanager'] = {'releases': collect_releases(api, args.reader)}
+        if args.target == 'mod-release-notes':
+            kind = args.target
+            updates = collect_mod_release_notes(api)
         if args.output:
             args.output.parent.mkdir(parents=True, exist_ok=True)
             args.output.write_text(json.dumps(updates, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         print('Verified auxiliary sections: ' + ', '.join(updates) + '.')
-        sync_indexes(api, updates, args.dry_run, kind='auxiliary')
+        sync_indexes(api, updates, args.dry_run, kind=kind)
     except Exception as error:
         message = str(error) if isinstance(error, (ValueError, RuntimeError)) else type(error).__name__
         parser.exit(1, 'Auxiliary index synchronization failed (previously verified target commits remain valid): ' + message + '\n')

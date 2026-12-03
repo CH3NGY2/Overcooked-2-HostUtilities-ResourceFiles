@@ -38,7 +38,7 @@ GitHub 已公开而镜像失败时，只修复并重跑同步阶段，或手动�
 
 ## 代理与 Mod Settings
 
-`scripts/update_auxiliary_indexes.py` 是统一入口。`--target` 可选 `proxies`、`modsettingsmanager`、`both`。所有选定来源先通过校验，再预检两份目标索引；选择两项时，每份索引一次 PUT 合并两字段。只替换所选根字段，不扫描或改写 MOD/资源历史。历史根 `configurationmanager` 和其他未选字段原样保留；旧组件字段不再由本入口维护。
+`scripts/update_auxiliary_indexes.py` 是统一入口。`--target` 可选 `proxies`、`modsettingsmanager`、`both`、`mod-release-notes`。所有选定来源先通过校验，再预检两份目标索引。`both` 每份索引一次 PUT 合并代理和 Mod Settings 两个根字段。`mod-release-notes` 按 Stable、Beta 各自索引中的 Tag 读取同仓库的 Release 正文，只写入 `mod.releases[].changelogs`。两个渠道的所有在索引版本都必须含 12 个非空语言段落，校验完成后才开始写入。
 
 代理目录仅允许 `id/name/platform/purposes/template/enabled` 字段，校验唯一 ID、用途和 HTTPS 模板。仓库路径模板只允许 GitHub raw，用于 Release 的模板不能混入 raw 占位符；模板语义与客户端 `UpdateProxyTemplate` 保持一致。
 

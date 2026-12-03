@@ -95,13 +95,14 @@ python scripts/update_index.py --dry-run
 python scripts/update_index.py --resource-source-ref <资源源码完整提交SHA> --tag v1.0.1 --dry-run
 ```
 
-## 手动同步代理与 Mod Settings
+## 手动同步代理、Mod Settings 和街机 MOD 更新日志
 
 在本仓库 Actions 中运行 `Update proxies and Mod Settings`（`UpdateAuxiliaryIndexes.yml`）。该流程只能手动触发，不随代理提交、资源发布或 MOD 发布自动运行：
 
 - `target=proxies`：从本仓库 main 的 `proxies.json` 读取并校验在线代理目录，只替换根 `proxies`，不需要文件链接或 .NET 读取器。目录包含统一 Pages 的 Release、Raw 路径及管理器大陆 Release 的 16 条代理。
 - `target=modsettingsmanager`：直接读取 [小号 Mod Settings 发布仓](https://github.com/CH3NGY2/Overcooked-2-ModSettings/releases)，以发布时间倒序采集最近两次正式 Release，并替换 `modsettingsmanager.releases` 所在的节点。
 - `target=both`：先核验两种来源，再对每份索引一次合并两字段；任何来源校验失败都不写入。
+- `target=mod-release-notes`：从 Stable、Beta 各自的已发布 Release 同步索引中每个版本的 12 种语言日志。只更新 `mod.releases[].changelogs`。
 - `dry_run=true`：校验来源及拟议索引，不写入远端。正式写入使用同一 `UPDATE_INDEX_TOKEN`，两个目标缺文件都跳过。历史 `configurationmanager` 和其他字段原样保留，本入口不再维护旧组件字段。
 
 每条发布记录沿用 MOD 与资源包的 `tag`、`version`、`publishedAt`、`changelogs` 和 `assets`。更新日志按 Release 正文的一级语言标题摘取，使用游戏的 12 种语言键。附件记录包含 `name`、`size` 和 `sha256`。同步时下载并校验 ZIP，再静态验证 `OC2ModSettings.dll` 的插件 GUID 和版本。详细字段和恢复规则见 [索引维护](docs/IndexMaintenance.md)。

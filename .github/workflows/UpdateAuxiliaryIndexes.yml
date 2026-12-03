@@ -5,7 +5,7 @@ on:
       target:
         description: Select the index sections to replace
         type: choice
-        options: [proxies, modsettingsmanager, both]
+        options: [proxies, modsettingsmanager, both, mod-release-notes]
         default: proxies
       dry_run:
         description: Verify selected sources and proposed indexes without writing
@@ -28,11 +28,11 @@ jobs:
         with:
           python-version: '3.12'
       - uses: actions/setup-dotnet@v5
-        if: inputs.target != 'proxies'
+        if: inputs.target == 'modsettingsmanager' || inputs.target == 'both'
         with:
           dotnet-version: '10.0.x'
       - name: Build the static BepInPlugin metadata reader
-        if: inputs.target != 'proxies'
+        if: inputs.target == 'modsettingsmanager' || inputs.target == 'both'
         run: dotnet build scripts/PluginVersionReader/PluginVersionReader.csproj --configuration Release --output artifacts/plugin-version-reader --nologo
       - name: Replace only the verified selected sections
         env:

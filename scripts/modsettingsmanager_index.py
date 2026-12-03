@@ -43,7 +43,7 @@ def numeric_version(value):
 
 def read_changelogs(body, tag):
     if not isinstance(body, str):
-        raise ValueError(f'{tag}: Mod Settings Release 缺少更新日志正文。')
+        raise ValueError(f'{tag}: Release 缺少更新日志正文。')
     sections = re.split(r'(?m)^ {0,3}#[ \t]+([^\r\n]+)', body)
     changelogs = {}
     for heading, content in zip(sections[1::2], sections[2::2]):
@@ -52,10 +52,10 @@ def read_changelogs(body, tag):
         if language is None or not content:
             continue
         if language in changelogs:
-            raise ValueError(f'{tag}: Mod Settings Release 重复声明语言 {language}。')
+            raise ValueError(f'{tag}: Release 重复声明语言 {language}。')
         changelogs[language] = content
     if not changelogs:
-        raise ValueError(f'{tag}: Mod Settings Release 没有可读取的语言段落。')
+        raise ValueError(f'{tag}: Release 没有可读取的语言段落。')
     return changelogs
 
 

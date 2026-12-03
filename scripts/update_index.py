@@ -170,13 +170,21 @@ def read_resource(api, declared):
 
 
 def merge_index(current, channel, record, kind="resources"):
-    if kind not in ("resources", "auxiliary"):
+    if kind not in ("resources", "auxiliary", "mod-release-notes"):
         raise ValueError("Unsupported resource index section.")
     if current is None:
         return None
     if not isinstance(current, dict) or current.get("schemaVersion", 2) != 2 or current.get("channel", channel) != channel:
         raise ValueError("Invalid index structure or channel: " + channel)
     output = copy.deepcopy(current)
+    if kind == "mod-release-notes":
+        rows = output["mod"]["releases"]
+        notes = record[channel]
+        if {row["tag"] for row in rows} != notes.keys():
+            raise ValueError(f"{channel}: indexed MOD tags changed during synchronization.")
+        for row in rows:
+            row["changelogs"] = notes[row["tag"]]
+        return output
     if kind == "auxiliary":
         if not isinstance(record, dict) or not record or set(record) - {"proxies", "modsettingsmanager"}:
             raise ValueError("Auxiliary updates may contain only proxies and/or modsettingsmanager.")
@@ -241,8 +249,13 @@ def write_index(api, channel, record, dry_run=False, kind="resources"):
             continue
         _, saved = read_index(api, channel, missing=False)
         # The independent MOD writer may commit other sections after our successful PUT.
-        owned = tuple(record) if kind == "auxiliary" else (kind,)
-        if not isinstance(saved, dict) or any(saved.get(key) != updated[key] for key in owned):
+        if kind == "mod-release-notes":
+            # Reapply to the readback so other writers' metadata changes do not affect verification.
+            matches = merge_index(saved, channel, record, kind) == saved
+        else:
+            owned = tuple(record) if kind == "auxiliary" else (kind,)
+            matches = isinstance(saved, dict) and all(saved.get(key) == updated[key] for key in owned)
+        if not matches:
             raise ValueError(channel + ": post-write verification failed for " + kind + ".")
         print(channel + ": " + kind + " updated and verified.")
         return

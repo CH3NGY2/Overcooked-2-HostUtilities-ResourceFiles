@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RESOURCE_REPO = "CH3NGY2/Overcooked-2-HostUtilities-ResourceFiles"
 REPOS = {c: "CH3NGY2/Overcooked-2-HostUtilities-" + c.title() for c in ("stable", "beta")}
 RESOURCE_ASSETS = ("HostUtilities.Resources.zip", "HostUtilities.Resources.manifest", "release-metadata.json")
+POST_WRITE_SETTLE_SECONDS = 10
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -246,6 +247,10 @@ def write_index(api, channel, record, dry_run=False, kind="resources"):
                 raise
             time.sleep(attempt + 1)
             continue
+        # GitHub Contents writes can be briefly invisible to a subsequent read.
+        # Give the target repository time to expose the committed content before
+        # verifying it, otherwise a successful write can be reported as failed.
+        time.sleep(POST_WRITE_SETTLE_SECONDS)
         _, saved = read_index(api, channel, missing=False)
         # The independent MOD writer may commit other sections after our successful PUT.
         if kind == "mod-release-notes":

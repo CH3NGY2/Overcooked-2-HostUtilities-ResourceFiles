@@ -1,20 +1,20 @@
 {
-  "tag": "v1.0.5",
+  "tag": "v1.0.6",
   "minModVersion": "1.9.0",
   "resourceFormat": 1,
-  "changelog": "降低音频音量。",
+  "changelog": "更新了天冷冷的音效包",
   "changelogs": {
-    "en-us": "Reduced audio volume.",
-    "de": "Die Audiolautstärke wurde gesenkt.",
-    "fr": "Le volume audio a été réduit.",
-    "it": "Il volume dell’audio è stato abbassato.",
-    "ko-kr": "오디오 볼륨을 낮췄습니다.",
-    "es": "Se ha reducido el volumen del audio.",
-    "zh-cn": "降低音频音量。",
-    "zh-tw": "降低音訊音量。",
-    "ru": "Громкость звука уменьшена.",
-    "ja-jp": "音量を下げました。",
-    "pl": "Zmniejszono głośność dźwięku.",
-    "pt-br": "O volume do áudio foi reduzido."
+    "en-us": "Updated the sound pack by 天冷冷.",
+    "de": "Das Soundpaket von 天冷冷 wurde aktualisiert.",
+    "fr": "Le pack de sons de 天冷冷 a été mis à jour.",
+    "it": "Il pacchetto di suoni di 天冷冷 è stato aggiornato.",
+    "ko-kr": "天冷冷의 효과음 팩을 업데이트했습니다.",
+    "es": "Se ha actualizado el paquete de sonidos de 天冷冷.",
+    "zh-cn": "更新了天冷冷的音效包",
+    "zh-tw": "更新了天冷冷的音效包",
+    "ru": "Обновлён набор звуков от 天冷冷.",
+    "ja-jp": "天冷冷の効果音パックを更新しました。",
+    "pl": "Zaktualizowano pakiet dźwięków autorstwa 天冷冷.",
+    "pt-br": "O pacote de sons de 天冷冷 foi atualizado."
   }
 }

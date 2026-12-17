@@ -1,20 +1,20 @@
 {
-  "tag": "v1.0.6",
+  "tag": "v1.0.7",
   "minModVersion": "1.9.0",
   "resourceFormat": 1,
-  "changelog": "更新了天冷冷的音效包",
+  "changelog": "精简了天冷冷的音效包，保留原始音质。",
   "changelogs": {
-    "en-us": "Updated the sound pack by 天冷冷.",
-    "de": "Das Soundpaket von 天冷冷 wurde aktualisiert.",
-    "fr": "Le pack de sons de 天冷冷 a été mis à jour.",
-    "it": "Il pacchetto di suoni di 天冷冷 è stato aggiornato.",
-    "ko-kr": "天冷冷의 효과음 팩을 업데이트했습니다.",
-    "es": "Se ha actualizado el paquete de sonidos de 天冷冷.",
-    "zh-cn": "更新了天冷冷的音效包",
-    "zh-tw": "更新了天冷冷的音效包",
-    "ru": "Обновлён набор звуков от 天冷冷.",
-    "ja-jp": "天冷冷の効果音パックを更新しました。",
-    "pl": "Zaktualizowano pakiet dźwięków autorstwa 天冷冷.",
-    "pt-br": "O pacote de sons de 天冷冷 foi atualizado."
+    "en-us": "Reduced the size of the sound pack by 天冷冷 without changing the audio quality.",
+    "de": "Das Soundpaket von 天冷冷 ist jetzt kleiner, bei unveränderter Audioqualität.",
+    "fr": "Le pack de sons de 天冷冷 est plus léger, sans perte de qualité audio.",
+    "it": "Il pacchetto di suoni di 天冷冷 è ora più leggero, senza perdita di qualità audio.",
+    "ko-kr": "음질을 그대로 유지하면서 天冷冷의 효과음 팩 용량을 줄였습니다.",
+    "es": "Se ha reducido el tamaño del paquete de sonidos de 天冷冷 sin cambiar la calidad del audio.",
+    "zh-cn": "精简了天冷冷的音效包，保留原始音质。",
+    "zh-tw": "精簡了天冷冷的音效包，保留原始音質。",
+    "ru": "Уменьшен размер набора звуков от 天冷冷 без потери качества.",
+    "ja-jp": "音質はそのままに、天冷冷の効果音パックの容量を削減しました。",
+    "pl": "Zmniejszono rozmiar pakietu dźwięków autorstwa 天冷冷 bez utraty jakości dźwięku.",
+    "pt-br": "O pacote de sons de 天冷冷 ficou menor, sem perda de qualidade de áudio."
   }
 }
